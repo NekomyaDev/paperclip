@@ -73,6 +73,9 @@ for request routing and qualification across providers.
 5. Paperclip sends a test event automatically. Dot drains `paperclip_dot_inbox`
    and confirms the readiness challenge. If it times out, choose **Retry test
    event** in the invitation or **Test event delivery** in **Harness / Runtime**.
+   Preparing the agent can take about a minute more. Until then,
+   `paperclip_dot_capabilities` returns `ready: false` with
+   `setup.status: "connection_verified"`. Dot needs no other test event.
 6. Assign a task to the agent. Normal scheduling, checkout, company access,
    budgets and approval rules still determine admission.
 
@@ -215,7 +218,7 @@ the approval hint and the pickup prompt only after 90 seconds. The hint for
 accepted work still appears after 60 seconds.
 Only `paperclip_dot_tool` has the open-world hint, because it can call connected
 apps. The other Dot tools stay inside the private Paperclip company.
-If an assignment still needs acceptance 45 seconds after delivery, Paperclip
+If an assignment still needs acceptance 30 seconds after delivery, Paperclip
 can send one reminder with a fresh mailbox cursor for the same assignment.
 If an acceptance is pending or its outcome is unknown, Paperclip waits and
 checks again every ten seconds until the offer or subscription expires.

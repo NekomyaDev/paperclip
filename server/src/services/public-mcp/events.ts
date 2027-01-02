@@ -29,7 +29,7 @@ const canonical = (value: unknown): string => JSON.stringify(value, (_key, v) =>
 const hour = 3600_000;
 const lifetime = 24 * hour;
 const rotationMs = 5 * 60_000;
-const dotPickupGraceMs = 45_000;
+const dotPickupGraceMs = 30_000;
 const dotAcceptanceRecheckMs = 10_000;
 // A tool call normally returns its own receipt, and a chat reply settles right after it.
 // Each callback starts a Dot turn, and a receipt turn delays the next message's pickup.

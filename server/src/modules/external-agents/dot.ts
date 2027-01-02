@@ -45,7 +45,7 @@ import type { heartbeatService } from "../../services/heartbeat.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gt, inArray, isNull, notExists, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { DOT_AGENT_TOOL_GUIDANCE, DOT_EVENT_INBOX_GUIDANCE, GROK_BOT_AGENT_TOOL_GUIDANCE, ISSUE_REFERENCE_IDENTIFIER_RE, setAgentAvatarSchema, type SetAgentAvatarInput } from "@paperclipai/shared";
+import { DOT_AGENT_TOOL_GUIDANCE, DOT_CONNECTION_VERIFIED_STATUS, DOT_EVENT_INBOX_GUIDANCE, GROK_BOT_AGENT_TOOL_GUIDANCE, ISSUE_REFERENCE_IDENTIFIER_RE, setAgentAvatarSchema, type SetAgentAvatarInput } from "@paperclipai/shared";
 import { setAgentProfileAvatar } from "../../services/agent-profile-avatar.js";
 import {
   acknowledgeExternalChatFeedback, deferRecordedExternalChatReply, hasUnqueuedExternalChatFeedback, publishDeferredChatFeedback, publishDeferredGrokChatFeedback,
@@ -166,6 +166,12 @@ const DOT_UUID_LOOKUP_INSTRUCTIONS =
   " If a lookup tool requires a task UUID you do not have, use search_tasks with the exact identifier as query. Follow nextCursor until an exact match or the end, and pass only that match's UUID to that tool.";
 const DOT_DOCUMENT_INSTRUCTIONS =
   " For an explicitly requested document lookup, use read_task_document with taskId and key. If the key is unclear, check list_task_documents with the task UUID first. Answer from the saved document.";
+const DOT_CONNECTION_VERIFIED_INSTRUCTION = "The connection is complete. Do not ask for another test event or check again. ";
+const DOT_AGENT_PREPARING_INSTRUCTION = DOT_CONNECTION_VERIFIED_INSTRUCTION +
+  "Paperclip is finishing the agent setup and shows its status to the user.";
+const DOT_AGENT_STOPPED_INSTRUCTION = DOT_CONNECTION_VERIFIED_INSTRUCTION +
+  "Tell the user that Paperclip could not finish preparing the agent, and to open the agent in Paperclip to see what it needs.";
+
 const DOT_DEFERRED_TOOL_INSTRUCTIONS =
   "If your tools list paperclip_dot_accept_and_reply and the answer needs only short text, use it to accept and reply together. " +
   "For lookups, approvals, files, any other actions or clients without that tool, explicitly call paperclip_dot_accept using this assignmentId and a stable requestId. Follow completionInstructions for the reply. " +
@@ -1580,12 +1586,16 @@ function createBroker(db: Db) {
         };
       }
       const tool = (suffix: string) => `paperclip_${grok ? "grok" : "dot"}_${suffix}`;
+      const connectionReady = canAdmit(state);
       return { provider: b.providerKind, companyId: b.companyId, agentId: b.agentId, agentName: agent!.name,
         responsibleUser: access.user ? { id: access.user.id, name: access.user.name } : null,
         toolUsageInstructions: grok
           ? GROK_BOT_AGENT_TOOL_GUIDANCE
           : `${DOT_AGENT_TOOL_GUIDANCE}\n\n${DOT_FOLLOW_UP_INSTRUCTIONS} Follow completionInstructions from the current assignment.`,
-        permissions: agent!.permissions, ready: agent!.lifecycleState === "ready" && state?.status === "ready" && state.wakeVerified,
+        permissions: agent!.permissions, ready: connectionReady && agent.lifecycleState === "ready",
+        ...(connectionReady && !grok && ["preparing", "verifying"].includes(agent.lifecycleState)
+          ? { setup: { status: DOT_CONNECTION_VERIFIED_STATUS, instruction: agent.lifecycleOperation?.retryRequired
+            ? DOT_AGENT_STOPPED_INSTRUCTION : DOT_AGENT_PREPARING_INSTRUCTION } } : {}),
         assignment: state?.assignment ?? null,
         idle: { read: [tool("capabilities"), tool("tasks"), tool("inbox")],
           profile: tool("set_avatar"),

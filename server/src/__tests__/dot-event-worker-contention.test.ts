@@ -217,7 +217,7 @@ it("retires the scheduled Dot reminder without adding another mailbox reference 
     expect(await work.deliveries()).toEqual([{ attempts: 1, outcome: "delivered_waiting_for_pickup" }]);
 
     await db.update(issues).set({ hiddenAt: new Date(now) }).where(eq(issues.id, work.issueId));
-    now += 45_000;
+    now += 30_000;
     await worker.tick();
     await worker.tick();
 

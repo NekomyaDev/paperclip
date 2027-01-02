@@ -2428,7 +2428,7 @@ describe("durable Dot Runner integration", () => {
       } else if (!queued) {
         await acceptance(state === "late rejection" ? "reserved" : state);
       }
-      now += 45_000;
+      now += 30_000;
       if (state === "unknown") {
         await db.update(dotRunnerAssignments).set({ acceptBy: new Date(now + 3_000) }).where(eq(dotRunnerAssignments.id, assignment.id));
       }
@@ -2491,7 +2491,7 @@ describe("durable Dot Runner integration", () => {
     const f = await fixture({ now: () => now });
     await activeDotCallbackOffer(f);
     await f.tickDotEvents();
-    now += 45_000;
+    now += 30_000;
     await f.events.tick(null);
     const expiry = now + 1_000;
     await db.update(mcpEventSubscriptions).set({ expiresAt: new Date(expiry) })

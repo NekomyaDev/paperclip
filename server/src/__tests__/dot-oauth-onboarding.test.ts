@@ -846,6 +846,7 @@ describe("Dot onboarding with an operator-issued pairing capability", () => {
     const readAgent = async () => (await db.select().from(agents).where(eq(agents.id, f.agent.id)))[0];
     await db.update(agents).set({ lifecycleOperation: lifecycle }).where(eq(agents.id, f.agent.id));
     await expect(broker.confirmChallenge(principal, "invalid-test-challenge")).rejects.toThrow("does not match");
+    expect(await broker.capabilities(principal)).not.toHaveProperty("setup");
     expect((await readAgent())?.lifecycleOperation).toMatchObject({ retryAt });
     let committed = false;
     const publicationCommitStates: boolean[] = [];
@@ -882,8 +883,12 @@ describe("Dot onboarding with an operator-issued pairing capability", () => {
     expect((await readAgent())?.lifecycleOperation).toMatchObject({ retryAt });
     expect(await broker.capabilities(principal)).toMatchObject({
       ready: false,
+      setup: { status: "connection_verified", instruction: expect.stringContaining("finishing the agent setup") },
       toolUsageInstructions: expect.stringMatching(/follow_up.*get_task_history/),
     });
+    await db.update(agents).set({ lifecycleOperation: { ...lifecycle, retryRequired: true } }).where(eq(agents.id, f.agent.id));
+    expect(await broker.capabilities(principal)).toMatchObject({ ready: false,
+      setup: { status: "connection_verified", instruction: expect.stringContaining("could not finish preparing the agent") } });
     await expect(broker.tasks(principal)).rejects.toThrow("authority");
     await expect(broker.snapshot(f.company.id, f.agent.id, f.pairing.bindingId)).rejects.toThrow("authority");
     await db.update(agents).set({ lifecycleState: "paused" }).where(eq(agents.id, f.agent.id));

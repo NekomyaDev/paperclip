@@ -1,5 +1,5 @@
 import type { DotBinding, DotConnection } from "@paperclipai/shared";
-import { DOT_EVENT_INBOX_GUIDANCE } from "@paperclipai/shared/external-agent-guidance";
+import { DOT_CONNECTION_VERIFIED_STATUS, DOT_EVENT_INBOX_GUIDANCE } from "@paperclipai/shared/external-agent-guidance";
 
 export const dotSubscriptionRenewal = "Ask the Dot to subscribe again to paperclip.dot.mailbox_updated with the same company and binding ID. You do not need to pair it again.";
 export const dotExpiredSubscriptionHelp = "Renewal requires an idle agent and a valid authorization. If you paired this Dot and it still has access, ask it to renew paperclip.dot.mailbox_updated with the existing plugin and callback. If the plugin lost access, the pairing operator can reconnect it from Runtime.";
@@ -87,7 +87,7 @@ export function dotManualSetupPrompt(target: DotVerificationTarget) {
     "If already ready, report that task updates are ready, keep the agent’s current Paperclip avatar, and stop setup.",
     ...dotEventVerificationSteps,
     "I authorize a one-time import of your current Dot profile picture during setup. After confirmation, if it returns avatarSetupInstructions, follow them with paperclip_dot_set_avatar. If you cannot import your real picture, keep the agent’s current Paperclip avatar.",
-    "Check paperclip_dot_capabilities again and report readiness and the avatar result.",
+    `Check paperclip_dot_capabilities again. If ready is false but setup.status is ${DOT_CONNECTION_VERIFIED_STATUS}, follow all of setup.instruction. Report the connection and the avatar result.`,
   ].join("\n\n");
 }
 
