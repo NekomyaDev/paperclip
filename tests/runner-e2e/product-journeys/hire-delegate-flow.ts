@@ -1,3 +1,4 @@
+import { activeCompactTaskHeader } from "../continuation-screenshot.js";
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
@@ -321,7 +322,7 @@ export async function openSavedHireResult(page: Page, origin: string, issuePrefi
         await page.reload({ timeout: timeout() });
         await expect(page).toHaveURL(atTask, { timeout: timeout() });
         failure = "hire_result_title_missing";
-        const header = page.getByTestId("issue-detail-header").or(page.locator('[data-task-header] [aria-current="page"]'));
+        const header = page.getByTestId("issue-detail-header").or(activeCompactTaskHeader(page));
         await expect(header.getByRole("heading", { name: task.title, exact: true }))
           .toBeVisible({ timeout: timeout() });
       } catch (cause) {

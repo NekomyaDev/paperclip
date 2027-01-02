@@ -223,7 +223,7 @@ it("waits for reloaded replies and links, then clicks and reloads the exact save
     expect(selector).toBe(`a[href=${JSON.stringify(href)}]`);
     return { first() { return { async getAttribute() { return null; }, async click() { clicks++; } }; } };
   } };
-  const page = { locator(selector: string) { if (selector === '[data-task-header] [aria-current="page"]') return {};
+  const page = { locator(selector: string) { if (selector === '[data-task-header] [aria-current="page"] [data-slot="task-compact-heading"]:not([inert])') return {};
     expect(selector).toBe('[id="comment-saved"]'); return reply; },
     async reload() { reloads++; }, getByTestId(id: string) { expect(id).toBe("issue-detail-header"); return { or() { return this; }, getByRole(role: string, options: Row) {
       expect(role).toBe("heading"); expect(options).toEqual({ name: "Saved review", exact: true }); return {}; } }; } };
