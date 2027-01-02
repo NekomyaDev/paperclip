@@ -6,6 +6,7 @@ import { connectionActivity } from "./connection-activity.js";
 import { assignmentStopRequested, fenceTerminalDotAssignments, isTerminalOrStoppingNativePhase } from "./dot-assignment-fencing.js";
 import { createNativeExternalBroker, CONNECTED_RECEIPT_WAIT_MS, MissingOperationReceipt, type NativeOperationOptions } from "./native-broker.js";
 import { GROK_RUNNER_RECONNECTING, type ApiDispatch } from "../../services/public-mcp/contracts.js";
+import { readOfferedChatMessage } from "./offered-chat-message.js";
 import { directTaskTools } from "./direct-task-tools.js";
 import { pendingDuetPickup, pickUpDuetRun } from "./duet-pickup.js";
 import { duetCanReadRun, duetRunFields, duetTaskCondition, readableDuetTaskIds } from "./duet-authority.js";
@@ -170,28 +171,13 @@ const DOT_DEFERRED_TOOL_INSTRUCTIONS =
   "For lookups, approvals, files, any other actions or clients without that tool, explicitly call paperclip_dot_accept using this assignmentId and a stable requestId. Follow completionInstructions for the reply. " +
   "After acceptance, use the listed read tools through paperclip_dot_tool. To use a deferred operation, including an approval, assigned skill, or separate finish or block report, call paperclip_dot_read once with the same assignmentId to load its full catalog. Do not accept again.";
 
-function readProjectedDotChatMessage(wake: Record<string, unknown>, messageId: string, projectedText: unknown) {
-  const [comment] = Array.isArray(wake.comments) ? wake.comments : [];
-  if (comment?.id !== messageId || comment.authorType !== "user" || comment.bodyTruncated !== false
-      || comment.deletedAt !== null || typeof comment.body !== "string" || !comment.body.trim()
-      || typeof projectedText !== "string") return;
-  try {
-    const prompt: unknown = JSON.parse(projectedText)?.task?.prompt;
-    if (typeof prompt === "string" && prompt.includes(comment.body)) return { id: messageId, text: comment.body };
-  } catch {}
-}
-
 function acceptsTaskIdentifier(schema: { anyOf?: unknown } | undefined) {
   return Array.isArray(schema?.anyOf) &&
     schema.anyOf.some(variant => variant?.type === "string" && variant.pattern === ISSUE_REFERENCE_IDENTIFIER_RE.source);
 }
 
 function previewDotChatTools(tools: unknown, wake: Record<string, unknown> | undefined, messageId: string, projectedText: unknown) {
-  if (wake?.fallbackFetchNeeded !== false || wake.truncated !== false || wake.externalChatProvider || wake.recovery ||
-    wake.interactionId || wake.dispositionRepair || wake.livenessContinuation ||
-    !Array.isArray(wake.commentIds) || wake.commentIds.length !== 1 ||
-    wake.commentIds[0] !== messageId || wake.latestCommentId !== messageId) return;
-  const currentMessage = readProjectedDotChatMessage(wake, messageId, projectedText);
+  const currentMessage = readOfferedChatMessage(wake, messageId, projectedText);
   if (!currentMessage) return;
   if (!Array.isArray(tools) || !tools.every(tool => typeof tool?.operationId === "string" && tool.operationId.trim() &&
     (!DOT_CHAT_OFFER_TOOLS.has(tool.operationId) || tool.inputSchema))) return;
@@ -619,6 +605,8 @@ function createBroker(db: Db) {
       })
       : undefined;
     if (options.compactReply && !compact) throw fail("This shortcut is only available for a current compact direct operator chat.");
+    // Grok cuts the middle of a long tool result, so the message also needs a short field of its own.
+    const grokMessage = compact ? readOfferedChatMessage(wake, wake?.latestCommentId, compact.text, { inContract: true }) : undefined;
     const completion = (dotPreview ? DOT_COMBINED_REPLY_OUTCOME : "") + completionInstructions(toolPrefix, inlineDotReply);
     const requestContext = {
       requestOrigin: fromBotConversation ? (duet ? "duet_conversation" : grok ? "grok_conversation" : "dot_conversation") : "paperclip",
@@ -658,6 +646,7 @@ function createBroker(db: Db) {
       ...(compact ? { ...compact, completionContract: assignment.projection.completionContract,
         assignmentInstructions: DIRECT_CHAT_INSTRUCTIONS,
         declineCall: grokDeclineCall(assignmentId),
+        ...(grokMessage ? { currentMessage: grokMessage } : {}),
         replyCall: { assignmentId, requestId: assignmentId, name: GROK_ACCEPT_AND_REPLY,
           arguments: { summary: "", satisfiedContract: compact.replyReport.arguments.completionClaim.contractRevision } },
       } : {}),

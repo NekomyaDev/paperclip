@@ -185,7 +185,8 @@ export function compactGrokChatOffer<T extends { operationId: string }>(input: {
     ...(instructions ? { instructions } : {}),
     text: JSON.stringify(compactModel),
     ...preview,
-    completionInstructions: "For text with no other actions, send replyCall (paperclip_grok_accept_and_reply) to paperclip_grok_tool. Fill only arguments.summary with the exact answer. " +
+    completionInstructions: "Answer currentMessage when present. Read text only if the answer needs earlier messages or other context. " +
+      "For text with no other actions, send replyCall (paperclip_grok_accept_and_reply) to paperclip_grok_tool. Fill only arguments.summary with the exact answer. " +
       "It checks for corrections. Skip separate accept, inbox, post, report and finish calls. " +
       "Use satisfiedContract only if the objective and ALL criteria are met with no remaining work, evidence or verification. " +
       "On feedback_required, follow its message. Page any nextCursor via arguments.feedbackCursor. Apply all corrections, remove feedbackCursor and echo arguments.feedbackReceipt if supplied. Read history only on request. " +

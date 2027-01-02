@@ -262,6 +262,9 @@ work to offer. Retries use the normal wake.
 If the run loses the task or starts stopping during the inbox lookup, the
 acknowledgment can succeed with `offerAvailable: false`. Stop without starting
 work, even if an earlier response included the assignment.
+A compact chat offer repeats the person's message in the short `currentMessage`
+field beside `replyCall`. Grok can cut the middle of a long tool result, so read
+`text` only when the answer needs earlier messages or other context.
 If only the ID is returned, use `paperclip_grok_read`. Accept offered work
 with `paperclip_grok_accept` unless the offer explicitly supports accepting
 and answering together. When the Runner is connected,

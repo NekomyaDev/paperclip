@@ -364,6 +364,8 @@ describe("durable Dot Runner integration (part 2)", () => {
       await startGrokChatAssignment("What is 58 minus 16?", { includeAssignment: "default", accept: false });
     try {
       const answer = "42";
+      // Grok cuts the middle of long results, so the message also has a short field of its own.
+      expect(work.currentMessage).toEqual({ id: expect.any(String), text: "What is 58 minus 16?" });
       expect(work.replyCall).toEqual({
         assignmentId, requestId: assignmentId, name: "paperclip_grok_accept_and_reply",
         arguments: { summary: "", satisfiedContract: work.completionContract.revision },
@@ -418,6 +420,7 @@ describe("durable Dot Runner integration (part 2)", () => {
       "What is twenty-one plus twenty-one?", { includeAssignment: "default", accept: false });
     try {
       expect(work).toMatchObject({ offerView: "compact_direct_chat",
+        currentMessage: { text: "What is twenty-one plus twenty-one?" },
         replyCall: { assignmentId, name: "paperclip_grok_accept_and_reply" } });
       const { prompt } = JSON.parse(work.text).task;
       expect(prompt).toContain("# Microsoft Teams task tools");
